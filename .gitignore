@@ -1,0 +1,33 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+service-account*.json
+
+# Dependencies
+frontend/node_modules/
+
+# Build and generated output
+frontend/dist/
+internal/web/dist/
+dist/
+build/
+coverage/
+*.log
+
+# Local IDE and OS files
+.idea/
+.vscode/
+*.code-workspace
+.DS_Store
+Thumbs.db
+
+# Go tooling
+*.test
+*.out
+/pokemon
