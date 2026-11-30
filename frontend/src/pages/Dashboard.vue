@@ -2,6 +2,7 @@
 import AppFrame from '@/components/AppFrame.vue'
 import { ref, computed, onMounted, watch } from 'vue'
 import axios from 'axios'
+import { getLocalCache, setLocalCache } from '@/services/db'
 
 /* ============================================================
    INTERFACES
@@ -33,39 +34,36 @@ const currentPage = ref(1)
 const itemsPerPage = ref(10) // Renderizar de 10 en 10 mantiene la interfaz limpia
 const totalItems = ref(0)
 
+const applyCatalog = (catalog: any) => {
+  totalItems.value = catalog.total
+  pokemonList.value = catalog.data.map((item: any, index: number) => ({
+    rank: ((currentPage.value - 1) * itemsPerPage.value) + index + 1,
+    name: item.pokemonName,
+    type1: item.typingOne,
+    type2: item.typingTwo || null,
+    usagePercent: item.viabilityCeiling,
+    topMoves: item.topMoves ? item.topMoves.map((m: any) => ({
+      name: m.name || m.move || m.moveName || 'Ataque Desconocido',
+      usagePercent: m.usagePercent !== undefined ? m.usagePercent : m.percentUsage,
+    })) : [],
+  }))
+  if (pokemonList.value.length > 0) selectedPokemon.value = pokemonList.value[0]
+}
+
 /* ============================================================
    🔌 CONEXIÓN OPTIMIZADA CON EL BACKEND (FIBER + GORM)
 ============================================================ */
 const loadPokemonCatalog = () => {
   isLoading.value = true
   axios.get(`/api/pokemon/catalog?page=${currentPage.value}&limit=${itemsPerPage.value}`)
-    .then((response) => {
-      // Almacenamos el total real de renglones en la BD para el paginador de Vuetify
-      totalItems.value = response.data.total
-      
-      // Mapeamos el arreglo 'data' que ahora viene encapsulado desde Go
-      pokemonList.value = response.data.data.map((item: any, index: number) => ({
-        // Calcula el ranking continuo e impecable sin importar la página
-        rank: ((currentPage.value - 1) * itemsPerPage.value) + index + 1,
-        name: item.pokemonName,
-        type1: item.typingOne,
-        type2: item.typingTwo || null,
-        usagePercent: item.viabilityCeiling,
-        
-        // 🔒 Mapeado blindado de los ataques competitivos
-        topMoves: item.topMoves ? item.topMoves.map((m: any) => ({
-          name: m.name || m.move || m.moveName || 'Ataque Desconocido', 
-          usagePercent: m.usagePercent !== undefined ? m.usagePercent : m.percentUsage
-        })) : []
-      }))
-      
-      // Auto-selecciona la primera criatura de la nueva página cargada
-      if (pokemonList.value.length > 0) {
-        selectedPokemon.value = pokemonList.value[0]
-      }
+    .then(async (response) => {
+      applyCatalog(response.data)
+      await setLocalCache(`pokemon-catalog-${currentPage.value}-${itemsPerPage.value}`, response.data)
     })
-    .catch((error) => {
+    .catch(async (error) => {
       console.error("Error al cargar el catálogo de Pokémon:", error)
+      const cached = await getLocalCache<any>(`pokemon-catalog-${currentPage.value}-${itemsPerPage.value}`)
+      if (cached?.data) applyCatalog(cached)
     })
     .finally(() => {
       isLoading.value = false

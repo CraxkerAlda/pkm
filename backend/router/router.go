@@ -35,6 +35,12 @@ func SetupRoutes(app *fiber.App, s *session.Store) {
 	api.Put("/teams/:id", middleware.Validate, teamHandler.UpdateTeam)
 	api.Delete("/teams/:id", middleware.Validate, teamHandler.DeleteTeam)
 
+	noteHandler := handler.NewNoteHandler()
+	api.Get("/notes", middleware.Validate, noteHandler.List)
+	api.Post("/notes", middleware.Validate, noteHandler.Create)
+	api.Put("/notes/:id", middleware.Validate, noteHandler.Update)
+	api.Delete("/notes/:id", middleware.Validate, noteHandler.Delete)
+
 	aiHandler := handler.NewAIHandler()
 	api.Get("/teams/analyze", middleware.Validate, aiHandler.AnalyzeTeam)
 

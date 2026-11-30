@@ -1,4 +1,4 @@
-import { getAllOfflineRecords, updateRecordStatus } from './db';
+import { getAllOfflineRecords, removeOfflineRecord, updateRecordStatus } from './db';
 
 export const processPendingSync = async (): Promise<{ success: number; failed: number }> => {
   if (!navigator.onLine) {
@@ -7,7 +7,10 @@ export const processPendingSync = async (): Promise<{ success: number; failed: n
   }
 
   const records = await getAllOfflineRecords();
-  const pendingRecords = records.filter(r => r.status === 'pending' || r.status === 'error');
+  const pendingRecords = records.filter(r =>
+    (r.status === 'pending' || r.status === 'error') &&
+    ['equipos', 'teams', 'profiles', 'notes', 'offline_notes'].includes(r.entity),
+  );
 
   let success = 0;
   let failed = 0;
@@ -24,6 +27,8 @@ export const processPendingSync = async (): Promise<{ success: number; failed: n
         endpoint = '/api/teams';
       } else if (record.entity === 'profiles') {
         endpoint = '/api/profiles/';
+      } else if (record.entity === 'notes' || record.entity === 'offline_notes') {
+        endpoint = '/api/notes';
       }
 
       if (!endpoint) {
@@ -48,9 +53,20 @@ export const processPendingSync = async (): Promise<{ success: number; failed: n
           ...requestOptions,
           method: 'PUT',
         });
+      } else if (record.type === 'DELETE') {
+        const targetId = record.serverId;
+        if (!targetId) {
+          await removeOfflineRecord(record.uuid);
+          success++;
+          continue;
+        }
+        response = await fetch(`${endpoint}/${targetId}`, {
+          method: 'DELETE',
+          credentials: 'include',
+        });
       }
 
-      if (response && (response.status === 200 || response.status === 201)) {
+      if (response && response.ok) {
         const contentType = response.headers.get('content-type') || '';
         const data = contentType.includes('application/json') ? await response.json() : undefined;
         const serverId = data?.id ?? data?.teamId ?? record.serverId;

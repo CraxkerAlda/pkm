@@ -4,6 +4,7 @@ import Registro from '@/pages/Registro.vue'
 import Dashboard from '@/pages/Dashboard.vue'
 import Teambuilder from '@/pages/Teambuilder.vue'
 import Analisis from '@/pages/Analisis.vue'
+import DemoOffline from '@/pages/DemoOffline.vue'
 import { useAuthStore } from '../stores/auth'
 
 const router = createRouter({
@@ -34,17 +35,23 @@ const router = createRouter({
       component: Analisis,
       meta: { requiresAuth: true, requiresGuest: false },
     },
+    {
+      path: '/demo-offline',
+      component: DemoOffline,
+      meta: { requiresAuth: true, requiresGuest: false },
+    },
   ],
 })
 
 router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore()
 
-  if (authStore.userAcc.id === '' && to.meta.requiresAuth) {
+  if (authStore.userAcc.id === '' && to.meta.requiresAuth && navigator.onLine) {
     console.log("Verificando sesión activa en el servidor...")
     await authStore.fetchProfile() 
   }
-  if (to.meta.requiresAuth && authStore.userAcc.id === '') {
+  const offlineSession = !navigator.onLine && authStore.hasPersistedSession()
+  if (to.meta.requiresAuth && authStore.userAcc.id === '' && !offlineSession) {
     console.log('Intento no autorizado: Redirigiendo a /login')
     next('/login')
   } 

@@ -5,6 +5,7 @@ import (
 	"pkm/backend/config"
 	"pkm/backend/database"
 	"pkm/backend/middleware"
+	"pkm/backend/repository"
 	"pkm/backend/router"
 	"time"
 
@@ -19,6 +20,9 @@ func main() {
 	// 1. Cargar Variables de Entorno y Conectar a Firebird
 	config.LoadConfig()
 	database.ConnectDB()
+	if err := repository.EnsureNotesTable(); err != nil {
+		log.Fatal("Error preparando tabla OFFLINE_NOTES: ", err)
+	}
 
 	// 2. Configuración de Sesiones (Redis o Memoria Local)
 	sessionConfig := session.Config{

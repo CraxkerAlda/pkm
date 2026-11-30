@@ -16,6 +16,7 @@
         <v-list-item prepend-icon="mdi-format-list-numbered" title="Dashboard" to="/"></v-list-item>
         <v-list-item prepend-icon="mdi-pokemon-go" title="Armador de Equipos" to="/team-builder"></v-list-item>
         <v-list-item prepend-icon="mdi-brain" title="Análisis IA" to="/ai-labs"></v-list-item>
+        <v-list-item prepend-icon="mdi-wifi-off" title="Demo Offline" to="/demo-offline"></v-list-item>
       </v-list>
       <template v-slot:append>
         <div class="pa-2">
@@ -62,10 +63,7 @@ const handleLogout = () => {
   axios.post('/api/logout')
     .then((response) => {
       if (response.data === 'success') {
-        authStore.userAcc.id = ''
-        authStore.userAcc.firstname = ''
-        authStore.userAcc.lastname = ''
-        
+        authStore.clearSession()
         router.push('/login')
       }
     })

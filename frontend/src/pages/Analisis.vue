@@ -2,6 +2,7 @@
 import AppFrame from '@/components/AppFrame.vue'
 import { ref, computed, onMounted } from 'vue'
 import axios from 'axios'
+import { getLocalCache, setLocalCache } from '@/services/db'
 
 /* ============================================================
    INTERFACES
@@ -65,7 +66,7 @@ const fetchUserTeams = async (): Promise<void> => {
       ? response.data 
       : (response.data?.data || response.data?.teams || [])
 
-    equiposDisponibles.value = teamsList.map((t: any) => ({
+    const mappedTeams = teamsList.map((t: any) => ({
       id: t.teamId || t.teamID || t.id || t.TEAM_UUID,
       teamName: t.teamName || t.TEAM_NAME,
       members: t.slots
@@ -74,8 +75,11 @@ const fetchUserTeams = async (): Promise<void> => {
           }))
         : []
     }))
+    equiposDisponibles.value = mappedTeams
+    await setLocalCache('user-teams', mappedTeams)
   } catch (error) {
     console.error('Error al obtener la lista de equipos:', error)
+    equiposDisponibles.value = await getLocalCache<SavedTeam[]>('user-teams') || []
   } finally {
     isLoadingTeams.value = false
   }

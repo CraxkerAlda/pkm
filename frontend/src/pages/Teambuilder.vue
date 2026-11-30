@@ -2,7 +2,7 @@
 import AppFrame from '@/components/AppFrame.vue'
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import axios from 'axios'
-import { saveOfflineRecord, getAllOfflineRecords, updateRecordPayload } from '@/services/db'
+import { getAllOfflineRecords, getLocalCache, saveOfflineRecord, setLocalCache, updateRecordPayload } from '@/services/db'
 import { processPendingSync } from '@/services/syncService'
 
 interface PokemonBase {
@@ -100,18 +100,22 @@ const loadCatalogData = async () => {
         name: p.pokemonName,
         types: p.typingTwo ? [p.typingOne, p.typingTwo] : [p.typingOne]
       }))
+      await setLocalCache('pokemon-catalog-builder', pokemonCatalog.value)
     }
   } catch (error) {
     console.error("Error crítico al cargar el catálogo de Pokémon:", error)
+    pokemonCatalog.value = await getLocalCache<PokemonBase[]>('pokemon-catalog-builder') || []
   }
 
   try {
     const resItems = await axios.get('/api/catalogs/items')
     if (resItems.data) {
       itemsList.value = resItems.data.map((i: any) => i.item || i.Item || 'Objeto sin nombre')
+      await setLocalCache('items-catalog', itemsList.value)
     }
   } catch (error) {
     console.error("Error secundario al poblar los objetos:", error)
+    itemsList.value = await getLocalCache<string[]>('items-catalog') || []
   }
   isLoading.value = false
 }
